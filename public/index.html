@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minhas Tarefas</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --card: #ffffff;
+    --text: #1f2430;
+    --muted: #8a8f9c;
+    --border: #e4e6ea;
+    --accent: #4f46e5;
+    --accent-hover: #4338ca;
+    --danger: #e5484f;
+    --done: #22a06b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    padding: 48px 16px;
+  }
+  .container {
+    width: 100%;
+    max-width: 480px;
+  }
+  h1 {
+    font-size: 24px;
+    margin: 0 0 24px;
+  }
+  form {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+  input[type="text"] {
+    flex: 1;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 15px;
+    background: var(--card);
+    color: var(--text);
+  }
+  input[type="text"]:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    transition: background 0.15s;
+  }
+  form button {
+    padding: 12px 18px;
+    background: var(--accent);
+    color: #fff;
+  }
+  form button:hover { background: var(--accent-hover); }
+  form button:disabled { opacity: 0.6; cursor: default; }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+  }
+  li input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--done);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  li span {
+    flex: 1;
+    word-break: break-word;
+  }
+  li.concluida span {
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+  li button.delete {
+    background: transparent;
+    color: var(--danger);
+    padding: 4px 8px;
+    font-size: 13px;
+  }
+  li button.delete:hover { background: #fdecec; }
+
+  .empty, .error {
+    text-align: center;
+    color: var(--muted);
+    padding: 24px 0;
+  }
+  .error { color: var(--danger); }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161a;
+      --card: #1d2026;
+      --text: #eceef1;
+      --muted: #7a8090;
+      --border: #2a2e36;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+    }
+    li button.delete:hover { background: #3a1f22; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Minhas Tarefas</h1>
+  <form id="form">
+    <input type="text" id="titulo" placeholder="Adicionar nova tarefa..." autocomplete="off" required />
+    <button type="submit" id="submitBtn">Adicionar</button>
+  </form>
+  <ul id="lista"></ul>
+</div>
+
+<script>
+const form = document.getElementById('form')
+const input = document.getElementById('titulo')
+const submitBtn = document.getElementById('submitBtn')
+const lista = document.getElementById('lista')
+
+async function carregar() {
+  lista.innerHTML = '<li class="empty">Carregando...</li>'
+  try {
+    const res = await fetch('/tarefas')
+    if (!res.ok) throw new Error('Falha ao carregar tarefas')
+    const tarefas = await res.json()
+    renderizar(tarefas)
+  } catch (err) {
+    lista.innerHTML = `<li class="error">${err.message}</li>`
+  }
+}
+
+function renderizar(tarefas) {
+  lista.innerHTML = ''
+  if (tarefas.length === 0) {
+    lista.innerHTML = '<li class="empty">Nenhuma tarefa ainda.</li>'
+    return
+  }
+  for (const tarefa of tarefas) {
+    const li = document.createElement('li')
+    li.className = tarefa.concluida ? 'concluida' : ''
+
+    const checkbox = document.createElement('input')
+    checkbox.type = 'checkbox'
+    checkbox.checked = tarefa.concluida
+    checkbox.addEventListener('change', () => alternarConcluida(tarefa.id, checkbox.checked))
+
+    const span = document.createElement('span')
+    span.textContent = tarefa.titulo
+
+    const del = document.createElement('button')
+    del.className = 'delete'
+    del.textContent = 'Excluir'
+    del.addEventListener('click', () => excluir(tarefa.id))
+
+    li.append(checkbox, span, del)
+    lista.appendChild(li)
+  }
+}
+
+async function alternarConcluida(id, concluida) {
+  try {
+    const res = await fetch(`/tarefas/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ concluida })
+    })
+    if (!res.ok) throw new Error('Falha ao atualizar tarefa')
+    carregar()
+  } catch (err) {
+    alert(err.message)
+  }
+}
+
+async function excluir(id) {
+  try {
+    const res = await fetch(`/tarefas/${id}`, { method: 'DELETE' })
+    if (!res.ok) throw new Error('Falha ao excluir tarefa')
+    carregar()
+  } catch (err) {
+    alert(err.message)
+  }
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault()
+  const titulo = input.value.trim()
+  if (!titulo) return
+
+  submitBtn.disabled = true
+  try {
+    const res = await fetch('/tarefas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ titulo })
+    })
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}))
+      throw new Error(data.error || 'Falha ao criar tarefa')
+    }
+    input.value = ''
+    carregar()
+  } catch (err) {
+    alert(err.message)
+  } finally {
+    submitBtn.disabled = false
+  }
+})
+
+carregar()
+</script>
+</body>
+</html>

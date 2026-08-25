@@ -1,0 +1,14 @@
+{
+    "name": "meu-projeto",
+    "version": "1.0.0",
+    "main": "index.js",
+    "type": "module",
+    "scripts": {
+        "start": "node index.js"
+    },
+    "dependencies": {
+        "@supabase/supabase-js": "^2.112.4",
+        "dotenv": "^16.4.5",
+        "express": "^4.19.2"
+    }
+}
